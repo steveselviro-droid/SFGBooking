@@ -24,8 +24,8 @@ window.SFG = {
   email: "sfgbooking97@gmail.com",
   instagram: "https://www.instagram.com/sfgbooking/",   // Instagram link (Talk to us button + footer icon)
   facebook: "https://www.facebook.com/profile.php?id=61596604636439",   // Facebook link (Talk to us button + footer icon)
-  sheetUrl: "",                   // paste your Google Apps Script "Web app" URL here (see SETUP.md). Leave "" to switch saving off.
-  sheetToken: "change-me-sfg",    // must match TOKEN in the Apps Script (stops strangers posting to your sheet)
+  sheetUrl: "https://script.google.com/macros/s/AKfycbzh95bP6meg_uw3Cjls-FkKlMopnEbmDC1xsSTvMATUf6nHg-kUoqZum3QTweL9Hl_txg/exec",                   // paste your Google Apps Script "Web app" URL here (see SETUP.md). Leave "" to switch saving off.
+  sheetToken: "Darknight27",    // must match TOKEN in the Apps Script (stops strangers posting to your sheet)
   hub: "Windhoek",
   maxSeats: 12,                   // most seats one booking can ask for
   maxAheadDays: 90,               // how many days ahead people can book

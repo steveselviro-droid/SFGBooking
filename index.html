@@ -115,7 +115,7 @@ footer a{color:#fff}
 .mode{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .mode button{font:inherit;font-size:15px;font-weight:700;border:2px solid var(--b);background:#fff;border-radius:10px;min-height:46px;color:var(--n);cursor:pointer;padding:4px 2px;line-height:1.15}
 .mode button.on{background:var(--n);border-color:var(--n);color:#fff}
-.pbox{margin-top:4px}.pbox[hidden],.r2[hidden]{display:none}
+.pbox{margin-top:4px}.pbox[hidden],.r2[hidden]{display:none}.chk.lug{margin-top:6px}.lug[hidden]{display:none}
 </style></head>
 <body>
 <nav class="nav"><a class="brand" href="#book">SFG</a><div class="links"><a href="#book">Book</a><a href="#how">How it works</a><a href="#why">Why SFG</a><a href="#where">Where we go</a><a href="about.html">About</a><a href="#faq">Questions</a><a href="#terms">Terms</a><a href="#contact">Contact</a></div></nav>
@@ -133,6 +133,12 @@ footer a{color:#fff}
 <label for="dpick" class="dl">Or choose a later date</label><input type="date" id="dpick" class="dp">
 <label>Time</label><div class="slots" id="slots"></div><p class="hint" id="hint"></p>
 <div class="r2" id="seatRow"><div class="seats"><span>Seats</span><button type="button" id="minus" aria-label="Fewer seats">−</button><b id="sn" aria-live="polite">1</b><button type="button" id="plus" aria-label="More seats">+</button></div></div>
+<label class="chk lug" id="lugBox"><input type="checkbox" id="lug"><span>I am travelling with luggage</span></label>
+<div class="pbox" id="lugDet" hidden>
+<label for="lugN">How many bags?</label><select id="lugN"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
+<label for="lugS">Biggest bag size</label><select id="lugS"><option>Small (backpack, handbag)</option><option>Medium (travel bag)</option><option>Large (suitcase, big bag)</option><option>Extra large (trunk, bulky items)</option></select>
+<p class="hint">Your driver is told in advance so there is room for your bags.</p>
+</div>
 <div class="pbox" id="pbox" hidden>
 <label for="rname">Receiver’s name</label><input type="text" id="rname" placeholder="Who collects the parcel?" autocomplete="off">
 <label for="rphone">Receiver’s phone</label><input type="text" id="rphone" inputmode="tel" placeholder="e.g. 081 234 5678" autocomplete="off">
@@ -313,12 +319,15 @@ $("minus").onclick=()=>{S.seats=Math.max(1,S.seats-1);$("sn").textContent=S.seat
 $("plus").onclick=()=>{S.seats=Math.min(C.maxSeats,S.seats+1);$("sn").textContent=S.seats;showPrice()};
 function setMode(m){S.mode=m;const p=m!=="seat",st=m!=="parcel";
  document.querySelectorAll("#mode button").forEach(b=>{const on=b.dataset.m===m;b.classList.toggle("on",on);b.setAttribute("aria-checked",on)});
- $("pbox").hidden=!p;$("seatRow").hidden=!st;$("nameLbl").textContent=m==="parcel"?"Your name (sender)":"Your name";
+ $("pbox").hidden=!p;$("seatRow").hidden=!st;$("lugBox").hidden=!st;$("lugDet").hidden=!st||!$("lug").checked;$("nameLbl").textContent=m==="parcel"?"Your name (sender)":"Your name";
  if(!$("go").disabled)$("go").textContent=m==="parcel"?"Send my parcel request on WhatsApp":"Send my booking on WhatsApp";
  $("doneTxt").textContent=m==="parcel"?" Our secretary will reply with a price quote for your parcel.":" Our secretary will reply with the price and how to pay.";
  $("err").textContent="";showPrice()}
+$("lug").onchange=()=>{$("lugDet").hidden=!$("lug").checked};
 $("mode").onclick=e=>{const b=e.target.closest("button");if(b)setMode(b.dataset.m)};
 let msg="";
+function sendToSheet(d){if(!C.sheetUrl)return;try{d.token=C.sheetToken||"";
+ fetch(C.sheetUrl,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(d)}).catch(()=>{})}catch(e){}}
 $("go").onclick=()=>{
  const name=$("name").value.trim(),f=$("from").value,t=$("to").value,m=[];
  if(!name)m.push("your name");if(!f)m.push("where from");if(!t)m.push("where to");if(!S.time)m.push("the time");
@@ -326,8 +335,19 @@ $("go").onclick=()=>{
  if(m.length){$("err").textContent="Please fill in: "+m.join(", ")+".";return}
  if(closed(S.day,S.time)){S.time=null;drawSlots();$("err").textContent="That time has just closed. Please pick another time.";return}
  $("err").textContent="";
+ const hasLug=S.mode!=="parcel"&&$("lug").checked,lugN=hasLug?$("lugN").value:"0",lugS=hasLug?$("lugS").value:"",
+ lm=S.mode==="parcel"?[]:["Luggage: "+(hasLug?"Yes - "+lugN+(lugN==="1"?" bag":" bags")+" ("+lugS+")":"No")];
  const pw=$("pweight").value.trim(),pm=S.mode==="seat"?[]:["Receiver: "+$("rname").value.trim(),"Receiver phone: "+$("rphone").value.trim(),"Parcel contents: "+$("pdesc").value.trim(),"Parcel size: "+$("psize").value].concat(pw?["Parcel weight (kg): "+pw]:[]);
- msg=(S.mode==="parcel"?["SFG PARCEL REQUEST","Sender: "+name,"From: "+f,"To: "+t,"Day: "+days[S.day].sub,"Time: "+S.time,"Seat booked: No (parcel only)"].concat(pm):["SFG BOOKING REQUEST","Name: "+name,"From: "+f,"To: "+t,"Day: "+days[S.day].sub,"Time: "+S.time,"Seats: "+S.seats,"Parcel: "+(S.mode==="both"?"Yes":"No")].concat(pl(f,t),pm)).join("\n");
+ msg=(S.mode==="parcel"?["SFG PARCEL REQUEST","Sender: "+name,"From: "+f,"To: "+t,"Day: "+days[S.day].sub,"Time: "+S.time,"Seat booked: No (parcel only)"].concat(pm):["SFG BOOKING REQUEST","Name: "+name,"From: "+f,"To: "+t,"Day: "+days[S.day].sub,"Time: "+S.time,"Seats: "+S.seats,"Parcel: "+(S.mode==="both"?"Yes":"No")].concat(lm,pl(f,t),pm)).join("\n");
+ const rid="SFG-"+ymd(wn()).replace(/-/g,"").slice(2)+"-"+Math.random().toString(36).slice(2,6).toUpperCase();
+ msg=msg.replace(/^(.*)\n/,"$1\nRequest ID: "+rid+"\n");
+ const r=priceOf(f,t),hm=!!(r&&r.h!=null&&$("home").checked),pp=r?(hm?r.h:r.p):"",par=S.mode!=="seat";
+ sendToSheet({requestId:rid,type:S.mode==="parcel"?"Parcel only":S.mode==="both"?"Seat + parcel":"Seat",name:name,from:f,to:t,
+  tripDate:ymd(days[S.day].d),day:days[S.day].sub,time:S.time,seats:S.mode==="parcel"?0:S.seats,
+  luggage:hasLug?"Yes":"No",bags:+lugN,luggageSize:lugS,dropoff:r?(hm?(C.homeLabel||"Until home"):"Departure point"):"",
+  pricePerSeat:S.mode==="parcel"?"":pp,total:S.mode==="parcel"||pp===""?"":pp*S.seats,
+  receiverName:par?$("rname").value.trim():"",receiverPhone:par?$("rphone").value.trim():"",parcelContents:par?$("pdesc").value.trim():"",
+  parcelSize:par?$("psize").value:"",parcelWeightKg:par?$("pweight").value.trim():"",message:msg});
  const u="https://wa.me/"+C.whatsapp+"?text="+encodeURIComponent(msg);
  $("again").href=u;$("form").hidden=true;$("done").hidden=false;scrollTo(0,0);
  if(!window.open(u,"_blank"))location.href=u};
